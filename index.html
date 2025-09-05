@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interativo - Relação Médico-Paciente</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Fundo cinza azulado claro */
+        }
+        .quiz-container {
+            transition: opacity 0.5s ease-in-out;
+        }
+        .option-card {
+            transition: all 0.2s ease-in-out;
+            border-width: 2px;
+            border-color: transparent;
+        }
+        .option-card:hover {
+            transform: translateY(-2px);
+            border-color: #3b82f6; /* Azul no hover */
+        }
+        .feedback {
+            display: none; /* Escondido por padrão */
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out, opacity 0.5s;
+        }
+        .feedback.show {
+            display: block;
+            opacity: 1;
+            max-height: 500px; /* Altura suficiente para o conteúdo */
+        }
+        .correct-answer {
+            background-color: #dcfce7 !important; /* Verde claro */
+            border-color: #22c55e !important; /* Verde escuro */
+        }
+        .incorrect-answer {
+            background-color: #fee2e2 !important; /* Vermelho claro */
+            border-color: #ef4444 !important; /* Vermelho escuro */
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="quiz-container" class="quiz-container w-full max-w-4xl mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-2xl">
+        <!-- Cabeçalho do Quiz -->
+        <div class="mb-6">
+            <div class="flex justify-between items-center mb-2">
+                <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">Quiz de Ética Médica</h1>
+                <span id="progress-indicator" class="text-sm font-semibold text-gray-500 bg-gray-100 px-3 py-1 rounded-full">Questão 1 de 15</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full" style="width: 6.66%"></div>
+            </div>
+        </div>
+
+        <!-- Conteúdo da Questão -->
+        <div id="question-area">
+            <p id="question-text" class="text-lg text-gray-700 mb-6 leading-relaxed"></p>
+            <div id="options-container" class="space-y-4">
+                <!-- As opções serão inseridas aqui pelo JavaScript -->
+            </div>
+        </div>
+        
+        <!-- Botão de Navegação -->
+        <div class="mt-8 text-right">
+            <button id="next-button" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg shadow-md hover:bg-blue-700 transition-all duration-200 opacity-0 pointer-events-none" disabled>
+                Próxima Questão &rarr;
+            </button>
+        </div>
+    </div>
+    
+    <!-- Tela de Resultados -->
+    <div id="results-container" class="hidden w-full max-w-2xl mx-auto text-center bg-white p-8 rounded-2xl shadow-2xl">
+        <h2 class="text-3xl font-bold text-gray-800 mb-4">Quiz Finalizado!</h2>
+        <p class="text-lg text-gray-600 mb-6">Sua pontuação final é:</p>
+        <div id="score-circle" class="relative w-40 h-40 mx-auto bg-blue-100 rounded-full flex items-center justify-center text-4xl font-bold text-blue-800 mb-6">
+            <span id="score-text"></span>
+        </div>
+        <p id="score-feedback" class="text-md text-gray-500 mb-8"></p>
+        <button id="restart-button" class="bg-gray-800 text-white font-bold py-3 px-8 rounded-lg shadow-md hover:bg-gray-900 transition-all duration-200">
+            Reiniciar Quiz
+        </button>
+    </div>
+
+<script>
+    const questions = [
+    {
+        question: "Um paciente de 65 anos, plenamente lúcido e orientado, diagnosticado com uma neoplasia maligna de pâncreas com metástases hepáticas, recusa-se a iniciar o tratamento quimioterápico paliativo proposto pela equipe de oncologia. Ele compreendeu as informações sobre o prognóstico sombrio e os potenciais benefícios do tratamento para a qualidade de vida, mas afirma que deseja 'viver o tempo que lhe resta sem os efeitos colaterais da medicação'. A família, desesperada, exige que o médico inicie a quimioterapia contra a vontade do paciente, argumentando que ele está 'deprimido' e não sabe o que é melhor para si. De acordo com o Código de Ética Médica (Resolução CFM n. 2.217/18), qual a conduta eticamente correta do médico?",
+        options: [
+            { text: "Iniciar o tratamento quimioterápico, conforme solicitado pela família, por se tratar de uma condição grave com risco de morte, configurando uma exceção ao consentimento.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A exceção de 'iminente risco de morte' (Art. 31) se aplica a situações agudas onde uma intervenção imediata pode reverter o quadro, como um acidente ou uma parada cardíaca. Não se aplica à evolução natural de uma doença terminal. Forçar o tratamento seria uma grave violação da autonomia de um paciente capaz." },
+            { text: "Acatar a decisão do paciente, registrando sua recusa em prontuário, pois o direito de decidir livremente sobre práticas terapêuticas deve ser respeitado, não havendo iminente risco de morte que justifique uma intervenção compulsória.", correct: true, feedback: "<strong>Alternativa Correta.</strong> O Art. 31 do Código de Ética veda ao médico desrespeitar o direito do paciente de decidir livremente sobre seu tratamento. Como o paciente está lúcido, orientado e foi devidamente informado, sua autonomia prevalece sobre a vontade da família ou a opinião médica. A conduta correta é respeitar, acolher e registrar a decisão." },
+            { text: "Solicitar uma avaliação psiquiátrica para atestar a incapacidade do paciente e, com o parecer favorável, iniciar o tratamento sob a responsabilidade do representante legal.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A recusa a um tratamento, mesmo que vital, não é, por si só, um sinal de incapacidade mental. Solicitar uma avaliação psiquiátrica com o objetivo de anular a autonomia do paciente, sem que haja claros indícios de um transtorno que afete sua capacidade de decisão, é uma atitude paternalista e antiética." },
+            { text: "Transferir o cuidado do paciente a outro colega, alegando objeção de consciência, para não participar de uma decisão que considera prejudicial à sobrevida do paciente.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A objeção de consciência se aplica quando um ato médico fere os princípios morais do profissional (ex: aborto, eutanásia). Neste caso, o dilema não é sobre um ato a ser executado pelo médico, mas sim sobre o respeito à decisão do paciente. Transferir o cuidado seria uma forma de abandono e fuga da responsabilidade de acolher a decisão do paciente." }
+        ]
+    },
+    {
+        question: "Uma paciente chega ao pronto-socorro inconsciente, com quadro de choque hipovolêmico devido a um sangramento gastrointestinal agudo. Não há familiares ou representantes legais presentes. A equipe médica indica a necessidade de uma transfusão de sangue de emergência para salvar sua vida. Contudo, ao examinarem seus pertences, encontram um cartão de identificação onde ela se declara membro de uma religião que proíbe transfusões sanguíneas. Conforme o Art. 31 do Código de Ética Médica, a equipe deve:",
+        options: [
+            { text: "Respeitar a diretiva antecipada da paciente expressa no cartão e abster-se de realizar a transfusão, mesmo que isso resulte em sua morte, pois a autonomia prevalece em qualquer circunstância.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> Embora as diretivas antecipadas de vontade sejam importantes, a autonomia não é absoluta. O Código de Ética é claro ao estabelecer a exceção para casos de 'iminente risco de morte', onde o dever de salvar a vida se sobrepõe." },
+            { text: "Ignorar o cartão e realizar a transfusão de sangue, pois a situação se enquadra na exceção de 'iminente risco de morte', na qual o médico tem o dever de agir para preservar a vida.", correct: true, feedback: "<strong>Alternativa Correta.</strong> Esta é a aplicação clássica da exceção prevista no Art. 31. A paciente está inconsciente (incapaz de decidir no momento) e em uma situação de emergência com risco de vida imediato. A obrigação profissional do médico de preservar a vida prevalece sobre a diretiva expressa, configurando estado de necessidade." },
+            { text: "Tentar localizar a família a todo custo antes de tomar qualquer decisão, mesmo que a demora agrave o quadro clínico da paciente.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> Em uma emergência, o tempo é crucial. A prioridade é a estabilização do paciente e a preservação da vida. Adiar uma medida terapêutica indispensável para tentar localizar a família configuraria omissão de socorro e imperícia." },
+            { text: "Realizar a transfusão e, posteriormente, comunicar o fato à direção do hospital e ao conselho de ética para se isentar de responsabilidade.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A conduta de realizar a transfusão está correta, mas a justificativa está equivocada. O médico não precisa 'se isentar de responsabilidade', pois ele agiu conforme o previsto no Código de Ética. A comunicação é uma boa prática administrativa, mas a ação é eticamente respaldada por si só." }
+        ]
+    },
+    {
+        question: "O consentimento informado e esclarecido é um pilar da relação médico-paciente. Assinale a alternativa que descreve **incorretamente** os seus pressupostos e características, segundo o material de referência.",
+        options: [
+            { text: "Para ser válido, o consentimento deve ser um ato voluntário do paciente ou de seu representante, baseado em informações verdadeiras e compreensíveis sobre diagnóstico, prognóstico, riscos, benefícios e alternativas terapêuticas.", correct: false, feedback: "<strong>A afirmação está CORRETA.</strong> Esta é a definição clássica de consentimento informado, que deve ser livre (voluntário) e esclarecido (baseado em informações completas). Portanto, não é a resposta para a questão, que pede a alternativa incorreta." },
+            { text: "O direito ao consentimento é absoluto e não pode ser limitado, mesmo em situações de tratamentos obrigatórios definidos por lei, como a vacinação em massa durante uma epidemia.", correct: true, feedback: "<strong>A afirmação está INCORRETA.</strong> O texto de referência menciona explicitamente que o consentimento pode ser restringido em situações de 'tratamentos obrigatórios (ex.: vacinas)'. A saúde pública pode se sobrepor à autonomia individual em cenários específicos. Portanto, esta é a resposta correta para a questão." },
+            { text: "Um paciente tem o direito de manifestar previamente a renúncia ao direito de receber informações, delegando as decisões ao médico.", correct: false, feedback: "<strong>A afirmação está CORRETA.</strong> O texto aponta a 'manifestação anterior do paciente renunciando ao direito de receber informações' como uma situação que limita o consentimento. O paciente pode expressar o desejo de não ser informado e confiar nas decisões médicas. Portanto, não é a resposta para a questão." },
+            { text: "Em situações de urgência e emergência, ou quando o paciente é menor de idade sem um representante legal disponível, a necessidade do consentimento informado pode ser restringida ou limitada.", correct: false, feedback: "<strong>A afirmação está CORRETA.</strong> O material de apoio cita 'emergências ou urgência (estado de necessidade)' e 'paciente menor ou incapaz sem representante disponível' como exceções à regra do consentimento. Portanto, não é a resposta para a questão." }
+        ]
+    },
+    {
+        question: "Um médico oncologista atende um paciente idoso, acompanhado por seu filho, que é o responsável legal. Após explicar o diagnóstico de um câncer em estágio avançado, o filho pede ao médico para não comunicar o prognóstico reservado e a incurabilidade da doença ao pai, alegando que a notícia poderia 'destruir suas últimas esperanças e causar um dano psicológico severo'. O médico, avaliando o perfil emocional do paciente, concorda que a informação direta poderia ser prejudicial à sua evolução. Esta conduta é eticamente:",
+        options: [
+            { text: "Incorreta, pois o médico tem o dever absoluto de informar o diagnóstico e o prognóstico ao paciente, independentemente das consequências emocionais.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> O dever de informar não é absoluto. O próprio Código de Ética prevê uma exceção para essa regra, justamente para proteger o paciente de um dano maior causado pela própria informação." },
+            { text: "Correta, desde que o médico informe o representante legal e justifique em prontuário a aplicação do 'privilégio terapêutico', que permite omitir informações para evitar um grave prejuízo ao paciente.", correct: true, feedback: "<strong>Alternativa Correta.</strong> O Art. 34 permite a omissão da informação ao paciente 'quando a comunicação direta possa provocar danos', com a condição de que a informação seja prestada ao representante legal. Essa prática é o privilégio terapêutico e deve ser devidamente justificada e registrada no prontuário." },
+            { text: "Parcialmente correta, pois embora possa omitir a informação do paciente, o médico não precisa registrar essa decisão em prontuário para não gerar provas contra si.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A falta de registro em prontuário torna a conduta indefensável e antiética. O prontuário é o documento legal que respalda as decisões médicas. A omissão do registro sugere má-fé e viola o dever de documentar todos os atos médicos." },
+            { text: "Incorreta, pois configura exagero da gravidade do diagnóstico para justificar uma conduta paternalista, o que é vedado pelo Art. 35.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A conduta descrita não é um exagero da gravidade (Art. 35), mas sim a omissão de uma informação verdadeira para proteger o paciente (Art. 34). São dois artigos que tratam de situações distintas sobre a comunicação." }
+        ]
+    },
+    {
+        question: "De acordo com o Capítulo V da Resolução CFM n. 2.217/18, a autonomia do paciente é um princípio fundamental. Qual das seguintes situações descreve um exercício **legítimo** da autonomia do paciente que deve ser respeitado pelo médico?",
+        options: [
+            { text: "Um paciente com transtorno psiquiátrico grave, em surto psicótico, recusa medicação para controle da agitação, colocando a si mesmo e a equipe em risco.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> Um paciente em surto psicótico não possui, naquele momento, capacidade para exercer sua autonomia. A recusa ao tratamento pode ser um sintoma da própria doença. A intervenção médica, inclusive involuntária, é justificada para proteger o paciente e terceiros." },
+            { text: "O representante legal de um menor de idade com apendicite aguda supurada recusa o tratamento cirúrgico de emergência por motivos pessoais não religiosos.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> O representante legal não tem autonomia para decidir pela morte ou por um dano grave a um incapaz. Em caso de recusa a tratamento de emergência indispensável, o médico deve acionar o Conselho Tutelar ou a autoridade judicial para garantir o melhor interesse da criança." },
+            { text: "Um paciente adulto e capaz solicita uma segunda opinião sobre seu diagnóstico e plano terapêutico, e o médico assistente deve facilitar o acesso a outro profissional para a realização de uma junta médica.", correct: true, feedback: "<strong>Alternativa Correta.</strong> O Art. 39 do Código de Ética garante ao paciente o direito de solicitar uma segunda opinião ou uma junta médica. Opor-se a essa solicitação é uma infração ética. Facilitar esse processo é uma forma de respeitar a autonomia e a busca do paciente pela melhor decisão." },
+            { text: "Um paciente exige que o médico prescreva um tratamento experimental não reconhecido cientificamente e sem aprovação de uma junta médica, baseando-se em informações obtidas na internet.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A autonomia do paciente não pode obrigar o médico a cometer um ato ilícito ou antiético. O Art. 32 veda ao médico deixar de usar meios cientificamente reconhecidos. Prescrever um tratamento experimental sem o devido protocolo é vedado e coloca o paciente em risco." }
+        ]
+    },
+    {
+        question: "O Art. 35 do Código de Ética Médica veda ao médico 'exagerar a gravidade do diagnóstico ou do prognóstico, complicar a terapêutica ou exceder-se no número de visitas, consultas ou quaisquer outros procedimentos médicos'. Essa prática, muitas vezes associada à 'medicina defensiva', é antiética. Qual das situações abaixo melhor exemplifica uma violação direta deste artigo?",
+        options: [
+            { text: "Um cirurgião, diante de um caso complexo, solicita uma junta médica com especialistas para discutir a melhor abordagem, aumentando o número de profissionais envolvidos no caso.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A junta médica, em casos complexos, é uma boa prática que visa a segurança do paciente, e não uma forma de 'complicar a terapêutica' ou exceder procedimentos. É uma conduta eticamente recomendável." },
+            { text: "Um cardiologista, após diagnosticar uma arritmia benigna em um paciente assintomático, solicita exames complementares de alto custo e prescreve múltiplos medicamentos com o intuito de 'cobrir todas as possibilidades' e evitar um futuro processo judicial.", correct: true, feedback: "<strong>Alternativa Correta.</strong> Esta conduta exemplifica a 'medicina defensiva' que leva à complicação da terapêutica e ao excesso de procedimentos desnecessários, violando o Art. 35. A indicação de exames e tratamentos deve ter base clínica, e não o medo de processos." },
+            { text: "Um pediatra recomenda consultas de rotina mais frequentes para um bebê prematuro com histórico de complicações respiratórias, visando monitorar de perto seu desenvolvimento.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> O aumento do número de visitas aqui é clinicamente justificado pela condição de vulnerabilidade do paciente. Trata-se de zelo e cuidado, e não de um excesso desnecessário." },
+            { text: "Um médico, ao comunicar um diagnóstico de doença terminal, oferece todos os cuidados paliativos disponíveis para garantir o conforto do paciente, conforme previsto no Art. 41.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A oferta de cuidados paliativos é um dever ético em casos de doença incurável (Art. 41), e não uma forma de complicar o tratamento. Pelo contrário, visa simplificar e focar na qualidade de vida." }
+        ]
+    },
+    {
+        question: "Um médico que acompanha um paciente portador de doença crônica há vários anos sente que a relação terapêutica se desgastou. O paciente não segue as prescrições, falta às consultas e adota posturas hostis, além de realizar consultas com outro profissional sem comunicar ao médico assistente. O médico decide que não pode mais continuar o tratamento. Para que sua renúncia ao atendimento não configure abandono de paciente (vedado pelo Art. 36), o que ele **deve** fazer?",
+        options: [
+            { text: "Apenas comunicar verbalmente ao paciente que não irá mais atendê-lo e solicitar que ele procure outro profissional.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A comunicação apenas verbal é insuficiente e insegura. A renúncia ao tratamento exige uma formalidade maior para garantir que o paciente não fique desassistido, o que configuraria abandono." },
+            { text: "Encaminhar o caso a um colega sem o consentimento do paciente, garantindo assim a continuidade do cuidado.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> O encaminhamento deve ser feito, mas não pode ser imposto. O paciente tem o direito de escolher o profissional que o acompanhará. O médico deve fornecer as informações necessárias para que o paciente procure outro profissional ou aceite o encaminhamento sugerido." },
+            { text: "Notificar o paciente ou seu representante legal com antecedência, fornecer informações para a continuidade do tratamento e garantir que outro médico assuma o caso, evitando qualquer prejuízo ao paciente.", correct: true, feedback: "<strong>Alternativa Correta.</strong> O Art. 36 permite a renúncia desde que sejam tomadas precauções para não prejudicar o paciente. Isso inclui: avisar com antecedência (para que o paciente tenha tempo de encontrar outro profissional), fornecer um relatório completo do caso e assegurar a continuidade do tratamento." },
+            { text: "Manter o atendimento indefinidamente, pois é vedado abandonar paciente portador de doença crônica, mesmo que a relação esteja prejudicada.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A vedação se refere a abandonar o paciente 'a sua própria sorte'. O código permite a renúncia ao atendimento, mesmo em doenças crônicas, desde que a transição do cuidado seja feita de forma responsável e segura, conforme descrito na alternativa correta." }
+        ]
+    },
+    {
+        question: "O Art. 37 do Código de Ética Médica veda a prescrição de tratamento sem o exame direto do paciente. Contudo, a evolução da tecnologia e a regulamentação da telemedicina (Resolução CFM 2.314/22) trouxeram novas nuances a essa regra. Qual das seguintes condutas é eticamente **permitida**?",
+        options: [
+            { text: "Um médico prescrever um antibiótico para um paciente que ele nunca viu, baseado apenas no relato telefônico da esposa sobre os sintomas.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> Isso é vedado. A prescrição baseada no relato de terceiros, sem qualquer tipo de avaliação direta ou por tecnologia segura (telemedicina), é perigosa e antiética." },
+            { text: "Um médico realizar uma teleconsulta com um paciente em uma localidade remota, onde não há outro profissional disponível, e, após uma avaliação completa por vídeo e análise de exames, emitir uma prescrição para um quadro de urgência, com a recomendação de procurar um serviço presencial assim que possível.", correct: true, feedback: "<strong>Alternativa Correta.</strong> Esta situação se enquadra nas regras da telemedicina e na exceção do Art. 37 ('urgência ou emergência e impossibilidade comprovada'). Houve uma consulta, ainda que a distância, com avaliação e registro, o que é completamente diferente de uma prescrição sem consulta." },
+            { text: "Um médico famoso utilizar seu programa de TV para diagnosticar e prescrever tratamentos para os telespectadores que enviam perguntas.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> O Art. 37 veda expressamente 'consultar, diagnosticar ou prescrever por qualquer meio de comunicação em massa'. Essa prática é antiética, sensacionalista e perigosa." },
+            { text: "Um radiologista emitir um laudo de uma tomografia computadorizada sem nunca ter tido contato com o paciente, configurando exame indireto e, portanto, infração ética.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A telerradiologia (Resolução CFM 2.107/14) é uma prática regulamentada e permitida. O radiologista examina as imagens (o 'exame direto' do seu objeto de trabalho), e não necessariamente o paciente. Sua conduta é ética." }
+        ]
+    },
+    {
+        question: "Durante um procedimento ginecológico, uma médica, sentindo-se desconfortável com a situação, recusa-se a continuar o atendimento por 'objeção de consciência', alegando que o procedimento viola seus princípios morais. Em outra situação, um cirurgião geral, ao ser chamado para avaliar um caso de neurocirurgia complexa, recusa-se a intervir por 'objeção de ciência', afirmando que o procedimento está além de sua capacidade técnica. Analisando os conceitos apresentados, qual afirmativa está correta?",
+        options: [
+            { text: "Ambas as recusas são antiéticas, pois o médico, em uma emergência, não pode se negar a atender sob nenhuma justificativa.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> Ambas as recusas podem ser éticas. A objeção de ciência é um dever para não causar dano (princípio da não maleficência). A objeção de consciência é um direito, desde que a recusa não traga prejuízo à saúde do paciente (que deve ser encaminhado a outro profissional)." },
+            { text: "A 'objeção de consciência' é uma recusa baseada em limitações técnicas, enquanto a 'objeção de ciência' se baseia em valores morais ou éticos.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> Os conceitos estão invertidos. Consciência se refere a valores morais/éticos/religiosos. Ciência se refere ao conhecimento e à capacidade técnica." },
+            { text: "A 'objeção de ciência' é uma recusa legítima pautada na falta de competência técnica para realizar um ato médico, enquanto a 'objeção de consciência' é uma recusa por motivos éticos/morais, que também pode ser aceita em certas condições, desde que não cause prejuízo ao paciente.", correct: true, feedback: "<strong>Alternativa Correta.</strong> Esta alternativa define corretamente os dois conceitos e suas condições de aplicabilidade. A recusa por falta de habilidade técnica (ciência) é uma obrigação para proteger o paciente. A recusa por motivos morais (consciência) é um direito do médico, que deve garantir a continuidade do cuidado por outro profissional." },
+            { text: "Apenas a 'objeção de ciência' é permitida pelo Código de Ética, pois a 'objeção de consciência' fere o princípio da continuidade dos cuidados.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A objeção de consciência é um direito previsto. Ela não fere o princípio da continuidade dos cuidados se o médico, ao se recusar, garantir que o paciente seja atendido por outro profissional que realize o procedimento." }
+        ]
+    },
+    {
+        question: "Conforme o Art. 40, é vedado ao médico 'aproveitar-se de situações decorrentes da relação médico-paciente para obter vantagem física, emocional, financeira ou de qualquer outra natureza'. Qual das alternativas abaixo representa uma clara violação deste artigo?",
+        options: [
+            { text: "Um médico aceita um presente simbólico (uma caixa de chocolates) de um paciente agradecido após a alta hospitalar.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> Presentes simbólicos e de baixo valor, oferecidos como sinal de gratidão, geralmente não são considerados uma vantagem indevida. A infração ocorreria se o 'presente' tivesse alto valor ou influenciasse as decisões médicas." },
+            { text: "Um médico, sabendo da profissão de seu paciente (advogado), pede uma orientação informal sobre uma questão jurídica pessoal durante uma consulta.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> Embora possa ser inadequado e quebrar a formalidade da consulta, pedir uma orientação informal não chega a configurar a obtenção de uma vantagem clara e significativa que caracterize a infração ética, a menos que se torne uma prática recorrente e exploratória." },
+            { text: "Um ortopedista indica a seus pacientes a compra de uma órtese específica de uma empresa da qual ele é sócio majoritário, sem informar o conflito de interesses e sem apresentar outras opções no mercado.", correct: true, feedback: "<strong>Alternativa Correta.</strong> Esta é uma violação clara do Art. 40. O médico está usando sua posição de confiança para direcionar o paciente a um negócio próprio, obtendo vantagem financeira direta. A falta de transparência sobre o conflito de interesses agrava a infração." },
+            { text: "Um médico, após o término do tratamento e do vínculo profissional com uma paciente, inicia um relacionamento amoroso com ela meses depois.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> O Art. 40 se refere a aproveitar-se da relação médico-paciente 'vigente'. Embora o tema seja delicado, o início de um relacionamento após o término completo do vínculo profissional, sem que tenha havido qualquer tipo de assédio ou abuso durante o tratamento, geralmente não é enquadrado como infração a este artigo." }
+        ]
+    },
+    {
+        question: "Um paciente em estado terminal, com dor refratária e intenso sofrimento, expressa em suas diretivas antecipadas de vontade o desejo de não ser submetido a medidas que prolonguem artificialmente sua vida. A família, no entanto, insiste para que a equipe médica 'tente de tudo', incluindo reanimação cardiopulmonar, ventilação mecânica e drogas vasoativas, mesmo que o prognóstico seja fútil. Segundo o Art. 41 do Código de Ética Médica, a conduta correta é:",
+        options: [
+            { text: "Atender ao pedido da família, pois a decisão final cabe sempre aos familiares em caso de paciente terminal.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A vontade do paciente, se expressa e válida, prevalece sobre a da família. O Código de Ética é claro em respeitar a vontade do paciente, e a família só decide na ausência dessa manifestação." },
+            { text: "Instaurar todas as medidas de suporte avançado de vida, pois a distanásia é uma obrigação médica para preservar a vida o máximo possível.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> O conceito está invertido. Distanásia é o prolongamento artificial e fútil do processo de morte, e o Art. 41 veda expressamente essa prática, considerando-a uma má prática médica." },
+            { text: "Respeitar a vontade expressa do paciente, abster-se de empreender ações diagnósticas ou terapêuticas inúteis ou obstinadas (distanásia) e oferecer todos os cuidados paliativos disponíveis para alívio do sofrimento.", correct: true, feedback: "<strong>Alternativa Correta.</strong> Esta é a conduta ética ideal, que contempla todos os pontos do Art. 41: respeitar a vontade do paciente, evitar a distanásia (tratamentos inúteis) e garantir a dignidade através dos cuidados paliativos, focando no alívio da dor e do sofrimento." },
+            { text: "Realizar uma junta médica para decidir o que é melhor para o paciente, desconsiderando tanto a vontade do paciente quanto a da família.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A junta médica serve para dirimir dúvidas técnicas, não para anular a vontade expressa de um paciente. Desconsiderar as diretivas antecipadas seria uma grave violação da autonomia do paciente." }
+        ]
+    },
+    {
+        question: "O respeito ao pudor do paciente é um dever ético fundamental (Art. 38). Qual das seguintes práticas é **incompatível** com este dever?",
+        options: [
+            { text: "Um ginecologista solicitar a presença de uma técnica de enfermagem como assistente durante o exame físico de uma paciente, mesmo sem o pedido explícito dela.", correct: false, feedback: "<strong>A prática é COMPATÍVEL.</strong> A presença de um assistente (geralmente do mesmo gênero do paciente) é uma medida de proteção tanto para o paciente quanto para o médico, ajudando a evitar constrangimentos e mal-entendidos. É uma boa prática recomendada." },
+            { text: "A instalação de câmeras em um centro cirúrgico com o objetivo de filmar os procedimentos para fins de segurança do hospital e do paciente, sem o consentimento específico para a gravação da imagem do paciente exposto.", correct: true, feedback: "<strong>A prática é INCOMPATÍVEL.</strong> O texto de referência é explícito ao vedar a instalação de câmeras para filmar procedimentos. Isso representa uma violação grave do pudor, da privacidade e do direito de imagem do paciente. Portanto, esta é a resposta correta." },
+            { text: "Um médico explicar detalhadamente cada passo do exame físico antes de realizá-lo, a fim de preparar o paciente e diminuir seu constrangimento.", correct: false, feedback: "<strong>A prática é COMPATÍVEL.</strong> Comunicar ao paciente o que será feito é uma forma de respeito e ajuda a estabelecer uma relação de confiança, diminuindo a ansiedade e o sentimento de vulnerabilidade. É uma conduta eticamente desejável." },
+            { text: "Um urologista sugerir que o paciente, se desejar, pode trazer um familiar para acompanhá-lo durante a consulta e o exame.", correct: false, feedback: "<strong>A prática é COMPATÍVEL.</strong> O Art. 38 incentiva o médico a 'favorecer a presença de um acompanhante'. Oferecer essa possibilidade ao paciente é uma forma de respeitar seu pudor e seu conforto emocional durante o atendimento." }
+        ]
+    },
+    {
+        question: "Um paciente, insatisfeito com a falta de melhora em seu quadro clínico, informa ao seu médico que deseja ouvir uma segunda opinião de outro especialista. O médico assistente, sentindo-se contrariado e seguro de seu diagnóstico, afirma que não há necessidade e que a busca por outro profissional seria uma perda de tempo e uma quebra de confiança. De acordo com o Art. 39 do Código de Ética Médica, essa postura é:",
+        options: [
+            { text: "Correta, pois o médico assistente tem a prerrogativa de decidir se uma junta médica ou segunda opinião é necessária.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> Esta prerrogativa não pertence ao médico, mas sim ao paciente. A decisão de buscar uma segunda opinião é um direito do paciente, e não uma concessão do médico." },
+            { text: "Incorreta, pois constitui uma violação do direito do paciente (ou de seu representante legal) de solicitar uma segunda opinião ou a formação de uma junta médica, à qual o médico não pode se opor.", correct: true, feedback: "<strong>Alternativa Correta.</strong> O Art. 39 veda explicitamente ao médico 'opor-se à realização de junta médica ou segunda opinião solicitada pelo paciente'. A postura descrita é de oposição direta, configurando uma clara infração ética." },
+            { text: "Aceitável, desde que o médico registre em prontuário que desaconselhou a segunda opinião por considerá-la desnecessária.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> O registro em prontuário não torna uma conduta antiética em aceitável. Pelo contrário, apenas documentaria a infração ao direito do paciente." },
+            { text: "Incorreta, a menos que o paciente esteja solicitando uma junta médica com profissionais de especialidades não relacionadas ao caso.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> Mesmo que a especialidade solicitada pareça inadequada, o médico não pode se 'opor'. O correto seria orientar o paciente sobre qual especialista seria mais indicado para a segunda opinião, respeitando seu direito de buscá-la." }
+        ]
+    },
+    {
+        question: "No contexto do planejamento familiar, um casal procura um ginecologista para orientação sobre métodos contraceptivos. O médico, por convicções pessoais, é contrário ao uso de dispositivos intra-uterinos (DIU) e, durante a consulta, apresenta apenas os métodos hormonais e de barreira, omitindo deliberadamente o DIU como uma opção viável e segura. Segundo o Art. 42, esta conduta é:",
+        options: [
+            { text: "Eticamente aceitável, pois o médico tem autonomia para recomendar os métodos que considera mais apropriados, exercendo sua objeção de consciência.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A autonomia do médico não lhe dá o direito de omitir informações. A objeção de consciência se aplicaria à recusa em inserir o DIU, mas não à obrigação de informar sobre sua existência como método." },
+            { text: "Eticamente correta, desde que os métodos apresentados sejam seguros e eficazes para o casal.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A segurança dos métodos apresentados não anula a falta ética de omitir outras opções igualmente seguras e eficazes. A decisão do paciente só é verdadeiramente livre se ele conhece todas as alternativas viáveis." },
+            { text: "Uma infração ética, pois é vedado ao médico desrespeitar o direito do paciente de decidir livremente, sendo sua obrigação esclarecer sobre indicação, segurança, reversibilidade e riscos de **cada método** disponível.", correct: true, feedback: "<strong>Alternativa Correta.</strong> O Art. 42 é claro: o médico não pode desrespeitar o direito de decisão livre do paciente. Para que a decisão seja livre, ela deve ser informada. Omitir um método disponível e seguro impede uma escolha plenamente informada e, portanto, fere a autonomia do paciente." },
+            { text: "Uma conduta neutra, pois o paciente pode buscar informações sobre outros métodos por conta própria, não sendo uma obrigação do médico listar todas as opções existentes.", correct: false, feedback: "<strong>Alternativa Incorreta.</strong> A responsabilidade de informar adequadamente é do médico. Transferir essa responsabilidade para o paciente é uma forma de negligência informacional e vai contra o princípio da relação de confiança." }
+        ]
+    },
+    {
+        question: "Analisando de forma integrada os princípios da relação médico-paciente, assinale a alternativa que contém uma afirmação **FALSA**:",
+        options: [
+            { text: "A relação médico-paciente deve ser pautada no vínculo de confiança, na veracidade das informações e no respeito à autonomia, sendo o consentimento informado uma expressão fundamental dessa autonomia.", correct: false, feedback: "<strong>A afirmação é VERDADEIRA.</strong> Ela resume corretamente os pilares da relação médico-paciente descritos no material (confiança, veracidade, autonomia, consentimento). Portanto, não é a resposta para a questão." },
+            { text: "O médico deve utilizar todos os meios diagnósticos e terapêuticos cientificamente reconhecidos a seu alcance em favor do paciente, exceto em casos de doença incurável, onde deve abster-se de qualquer ação, inclusive cuidados paliativos.", correct: true, feedback: "<strong>A afirmação é FALSA.</strong> O erro está na parte final. Em casos de doença incurável, o médico não deve 'abster-se de qualquer ação'. Pelo contrário, ele tem o dever de oferecer todos os cuidados paliativos disponíveis para aliviar o sofrimento (Art. 41). A abstenção seria considerada abandono. Portanto, esta é a resposta correta." },
+            { text: "Em casos de urgência ou emergência, se não houver outro médico ou serviço disponível, o profissional não pode se recusar a prestar atendimento, pois a omissão configuraria falta ética.", correct: false, feedback: "<strong>A afirmação é VERDADEIRA.</strong> O Art. 33 veda ao médico deixar de atender paciente em situação de urgência ou emergência nessas condições, caracterizando a omissão como falta ética. Portanto, não é a resposta para a questão." },
+            { text: "A consulta médica, conforme resolução específica do CFM, compreende um conjunto de atos que incluem anamnese, exame físico e elaboração de hipóteses, e as condutas dela decorrentes devem ser objetivas e imparciais.", correct: false, feedback: "<strong>A afirmação é VERDADEIRA.</strong> O texto menciona a Resolução CFM 1958/10, que define a consulta médica e estabelece que as condutas devem ser objetivas e verdadeiras, alinhando-se com os princípios éticos gerais. Portanto, não é a resposta para a questão." }
+        ]
+    }
+    ];
+
+    const quizContainer = document.getElementById('quiz-container');
+    const questionArea = document.getElementById('question-area');
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const nextButton = document.getElementById('next-button');
+    const progressIndicator = document.getElementById('progress-indicator');
+    const progressBar = document.getElementById('progress-bar');
+    
+    const resultsContainer = document.getElementById('results-container');
+    const scoreText = document.getElementById('score-text');
+    const scoreFeedback = document.getElementById('score-feedback');
+    const restartButton = document.getElementById('restart-button');
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    function startQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        answered = false;
+        resultsContainer.classList.add('hidden');
+        quizContainer.classList.remove('hidden');
+        quizContainer.style.opacity = '1';
+        nextButton.classList.add('opacity-0', 'pointer-events-none');
+        nextButton.disabled = true;
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        answered = false;
+        const currentQuestion = questions[currentQuestionIndex];
+
+        progressIndicator.textContent = `Questão ${currentQuestionIndex + 1} de ${questions.length}`;
+        progressBar.style.width = `${((currentQuestionIndex + 1) / questions.length) * 100}%`;
+        
+        questionText.innerHTML = currentQuestion.question;
+        optionsContainer.innerHTML = '';
+
+        currentQuestion.options.forEach((option, index) => {
+            const optionElement = document.createElement('div');
+            optionElement.innerHTML = `
+                <div class="option-card cursor-pointer bg-gray-100 p-4 rounded-lg border-2 border-transparent hover:bg-blue-50">
+                    <p class="text-gray-800">${String.fromCharCode(65 + index)}. ${option.text}</p>
+                </div>
+                <div class="feedback mt-2 p-3 rounded-lg text-sm">
+                    <p>${option.feedback}</p>
+                </div>
+            `;
+            optionElement.addEventListener('click', () => selectOption(option, optionElement));
+            optionsContainer.appendChild(optionElement);
+        });
+
+        nextButton.classList.add('opacity-0', 'pointer-events-none');
+        nextButton.disabled = true;
+    }
+
+    function selectOption(selectedOption, selectedElement) {
+        if (answered) return;
+        answered = true;
+
+        if (selectedOption.correct) {
+            score++;
+        }
+
+        Array.from(optionsContainer.children).forEach((element, index) => {
+            const option = questions[currentQuestionIndex].options[index];
+            const card = element.querySelector('.option-card');
+            const feedback = element.querySelector('.feedback');
+            
+            card.classList.remove('cursor-pointer', 'hover:bg-blue-50');
+            
+            if (option.correct) {
+                card.classList.add('correct-answer');
+                feedback.classList.add('correct-answer');
+            } else {
+                card.classList.add('incorrect-answer');
+                feedback.classList.add('incorrect-answer');
+            }
+            feedback.classList.add('show');
+        });
+        
+        nextButton.disabled = false;
+        nextButton.classList.remove('opacity-0', 'pointer-events-none');
+    }
+
+    function showResults() {
+        quizContainer.style.opacity = '0';
+        setTimeout(() => {
+            quizContainer.classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+            
+            const percentage = Math.round((score / questions.length) * 100);
+            scoreText.textContent = `${percentage}%`;
+
+            if (percentage >= 90) {
+                scoreFeedback.textContent = "Excelente! Você demonstrou um conhecimento profundo do Código de Ética.";
+            } else if (percentage >= 70) {
+                scoreFeedback.textContent = "Muito bom! Você tem um ótimo entendimento dos princípios éticos.";
+            } else if (percentage >= 50) {
+                scoreFeedback.textContent = "Bom resultado. Continue estudando para aprimorar alguns pontos.";
+            } else {
+                scoreFeedback.textContent = "Não desanime. Revise os comentários e tente novamente para fixar o conhecimento.";
+            }
+        }, 500);
+    }
+    
+    nextButton.addEventListener('click', () => {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    });
+
+    restartButton.addEventListener('click', startQuiz);
+
+    // Iniciar o quiz quando a página carregar
+    startQuiz();
+
+</script>
+</body>
+</html>
